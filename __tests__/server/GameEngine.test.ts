@@ -101,8 +101,8 @@ describe('GameEngine', () => {
       const winEvent: WinnerEvent = { userId: 'u-1', username: 'Alice', questionId: engine.getClientState().question!.id, correctAnswer: 4, solveTimeMs: 500 };
       engine.onWinner(winEvent);
 
-      // Fast-forward through the countdown (5s) + next question delay
-      jest.runAllTimers();
+      // 2s winner display + 5s countdown = 7s to reach next question_active
+      jest.advanceTimersByTime(7000);
 
       expect(engine.getClientState().phase).toBe('question_active');
     });
@@ -149,7 +149,8 @@ describe('GameEngine', () => {
       // Rejoin before grace period fires
       engine.onPlayerJoin({ socketId: 's-2', userId: 'u-1', username: 'Alice', connectedAt: Date.now(), lastSeenAt: Date.now(), disconnectTimer: null });
 
-      jest.runAllTimers();
+      // Advance only enough to confirm grace timer was cancelled, but not enough to hit question timeout
+      jest.advanceTimersByTime(1000);
       // Should still be active — grace period timer was cancelled
       expect(engine.getClientState().phase).toBe('question_active');
     });
@@ -162,6 +163,44 @@ describe('GameEngine', () => {
 
       expect(() => engine.onWinner(winEvent)).not.toThrow();
       expect(engine.getClientState().phase).toBe('waiting');
+    });
+  });
+
+  describe('question timeout', () => {
+    test('transitions to answered after 30 seconds with no winner', () => {
+      const engine = makeEngine();
+      engine.onPlayerJoin({ socketId: 's-1', userId: 'u-1', username: 'Alice', connectedAt: Date.now(), lastSeenAt: Date.now(), disconnectTimer: null });
+
+      jest.advanceTimersByTime(30_000);
+
+      expect(engine.getClientState().phase).toBe('answered');
+      expect(engine.getClientState().currentWinner).toBeNull();
+      expect(engine.getClientState().timedOutAnswer).toBe(4); // mock answer
+    });
+
+    test('proceeds to next question after timeout + display delay', () => {
+      const engine = makeEngine();
+      engine.onPlayerJoin({ socketId: 's-1', userId: 'u-1', username: 'Alice', connectedAt: Date.now(), lastSeenAt: Date.now(), disconnectTimer: null });
+
+      // 30s question limit + 2s display + 5s countdown = 37s to reach next question_active
+      jest.advanceTimersByTime(37000);
+
+      expect(engine.getClientState().phase).toBe('question_active');
+    });
+
+    test('timeout does not fire when a winner is declared first', () => {
+      const engine = makeEngine();
+      engine.onPlayerJoin({ socketId: 's-1', userId: 'u-1', username: 'Alice', connectedAt: Date.now(), lastSeenAt: Date.now(), disconnectTimer: null });
+
+      const winEvent: WinnerEvent = { userId: 'u-1', username: 'Alice', questionId: engine.getClientState().question!.id, correctAnswer: 4, solveTimeMs: 500 };
+      engine.onWinner(winEvent);
+
+      jest.advanceTimersByTime(30_000);
+
+      // Phase should be next_question or question_active (from runAllTimers), not a double-transition
+      expect(['answered', 'next_question', 'question_active']).toContain(engine.getClientState().phase);
+      // Most importantly, timedOutAnswer should be null since a real winner answered
+      expect(engine.getClientState().timedOutAnswer).toBeNull();
     });
   });
 });

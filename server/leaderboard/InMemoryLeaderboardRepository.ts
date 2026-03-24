@@ -14,7 +14,7 @@ export class InMemoryLeaderboardRepository implements ILeaderboardRepository {
     entry.wins += 1;
     entry.streak += 1;
     entry.totalAttempts += 1;
-    entry.winRate = entry.wins / entry.totalAttempts;
+    entry.winRate = entry.wins / entry.totalAttempts; // totalAttempts always ≥ 1 here
   }
 
   /**

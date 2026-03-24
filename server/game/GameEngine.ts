@@ -16,6 +16,7 @@ import { ILeaderboardRepository } from '../interfaces/ILeaderboardRepository';
 const NEXT_QUESTION_DELAY_MS = parseInt(process.env.NEXT_QUESTION_DELAY_MS ?? '5000', 10);
 const ANSWERED_DISPLAY_MS = 2000; // show winner banner before countdown starts
 const PLAYER_GRACE_MS = 30_000;
+const QUESTION_TIME_LIMIT_MS = parseInt(process.env.QUESTION_TIME_LIMIT_MS ?? '30000', 10);
 
 type BroadcastFn = (event: string, data: unknown, toSocketId?: string) => void;
 
@@ -29,7 +30,10 @@ export class GameEngine implements IGameEngine {
 
   private readonly players = new Map<string, PlayerSession>();
   private currentWinner: WinnerInfo | null = null;
+  private timedOutAnswer: number | null = null;
   private nextQuestionIn: number | null = null;
+  private answeredDisplayTimeout: ReturnType<typeof setTimeout> | null = null;
+  private questionTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(
     private readonly questionGenerator: IQuestionGenerator,
@@ -73,6 +77,12 @@ export class GameEngine implements IGameEngine {
   onWinner(event: WinnerEvent): void {
     if (this.state.phase !== 'question_active') return;
 
+    // A winner arrived — cancel the question timer so it doesn't fire afterwards
+    if (this.questionTimer) {
+      clearTimeout(this.questionTimer);
+      this.questionTimer = null;
+    }
+
     this.transitionTo('answered');
     this.currentWinner = {
       userId: event.userId,
@@ -90,7 +100,7 @@ export class GameEngine implements IGameEngine {
     });
 
     // Show winner banner briefly, then begin the countdown
-    setTimeout(() => this.scheduleNextQuestion(), ANSWERED_DISPLAY_MS);
+    this.answeredDisplayTimeout = setTimeout(() => this.scheduleNextQuestion(), ANSWERED_DISPLAY_MS);
   }
 
   getClientState(): GameState {
@@ -100,6 +110,7 @@ export class GameEngine implements IGameEngine {
         ? this.toClientQuestion(this.state.currentQuestion)
         : null,
       currentWinner: this.currentWinner,
+      timedOutAnswer: this.timedOutAnswer,
       connectedCount: this.players.size,
       nextQuestionIn: this.nextQuestionIn,
     };
@@ -137,10 +148,14 @@ export class GameEngine implements IGameEngine {
 
     this.state.currentQuestion = question;
     this.currentWinner = null;
+    this.timedOutAnswer = null;
     this.nextQuestionIn = null;
     this.transitionTo('question_active');
 
     this.broadcast(SOCKET_EVENTS.NEW_QUESTION, this.toClientQuestion(question));
+
+    // Enforce a hard time limit — if nobody answers, advance automatically
+    this.questionTimer = setTimeout(() => this.onQuestionTimeout(), QUESTION_TIME_LIMIT_MS);
   }
 
   private scheduleNextQuestion(): void {
@@ -148,16 +163,17 @@ export class GameEngine implements IGameEngine {
 
     let remaining = NEXT_QUESTION_DELAY_MS;
 
-    this.state.countdownInterval = setInterval(() => {
+    const interval = setInterval(() => {
       remaining -= 1000;
       this.nextQuestionIn = remaining;
       this.broadcast(SOCKET_EVENTS.NEXT_QUESTION_COUNTDOWN, { startsIn: remaining });
 
       if (remaining <= 0) {
-        clearInterval(this.state.countdownInterval!);
+        clearInterval(interval);
         this.state.countdownInterval = null;
       }
     }, 1000);
+    this.state.countdownInterval = interval;
 
     this.state.nextQuestionTimeout = setTimeout(() => {
       if (this.players.size > 0) {
@@ -173,13 +189,32 @@ export class GameEngine implements IGameEngine {
       this.clearTimers();
       this.state.currentQuestion = null;
       this.currentWinner = null;
+      this.timedOutAnswer = null;
       this.nextQuestionIn = null;
     }
     this.state.phase = phase;
     this.broadcast(SOCKET_EVENTS.STATE_SYNC, this.getClientState());
   }
 
+  private onQuestionTimeout(): void {
+    if (this.state.phase !== 'question_active') return;
+
+    this.timedOutAnswer = this.state.currentQuestion?.answer ?? null;
+    this.transitionTo('answered');
+    this.broadcast(SOCKET_EVENTS.QUESTION_TIMEOUT, { correctAnswer: this.timedOutAnswer });
+
+    this.answeredDisplayTimeout = setTimeout(() => this.scheduleNextQuestion(), ANSWERED_DISPLAY_MS);
+  }
+
   private clearTimers(): void {
+    if (this.questionTimer) {
+      clearTimeout(this.questionTimer);
+      this.questionTimer = null;
+    }
+    if (this.answeredDisplayTimeout) {
+      clearTimeout(this.answeredDisplayTimeout);
+      this.answeredDisplayTimeout = null;
+    }
     if (this.state.nextQuestionTimeout) {
       clearTimeout(this.state.nextQuestionTimeout);
       this.state.nextQuestionTimeout = null;

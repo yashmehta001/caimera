@@ -4,7 +4,10 @@ import { GameEngine } from '../game/GameEngine';
 import { SubmissionHandler } from '../game/SubmissionHandler';
 import { gameEvents } from '../game/GameEventEmitter';
 import { scoreQueue } from '../queue/ScoreWriteWorker';
+import { ILeaderboardRepository } from '../interfaces/ILeaderboardRepository';
 import { PlayerSession } from '../types';
+
+const SCORE_JOB_NAME = 'win' as const;
 
 // ─── Rate limiter (per userId, in-memory) ────────────────────────────────────
 
@@ -31,13 +34,14 @@ export function registerSocketHandlers(
   io: SocketServer,
   engine: GameEngine,
   submissionHandler: SubmissionHandler,
+  leaderboard: ILeaderboardRepository,
 ): void {
   // Wire winner events → GameEngine
   gameEvents.onWinner((event) => {
     engine.onWinner(event);
 
     // Enqueue async DB write (fire-and-forget)
-    void scoreQueue.add(String('win'), {
+    void scoreQueue.add(SCORE_JOB_NAME, {
       userId: event.userId,
       username: event.username,
       questionId: event.questionId,
@@ -45,9 +49,10 @@ export function registerSocketHandlers(
       isWinner: true,
     });
 
-    // Broadcast updated leaderboard after win
-    // (leaderboard is read from in-memory store, which GameEngine updates synchronously)
-    io.emit(SOCKET_EVENTS.LEADERBOARD_UPDATE, []);
+    // Broadcast real leaderboard data from the in-memory store
+    void leaderboard.getSorted()
+      .then((entries) => { io.emit(SOCKET_EVENTS.LEADERBOARD_UPDATE, entries); })
+      .catch((err: unknown) => { console.error('[socketHandler] leaderboard.getSorted failed:', err); });
   });
 
   io.on('connection', (socket: Socket) => {
@@ -57,34 +62,14 @@ export function registerSocketHandlers(
     socket.on(SOCKET_EVENTS.JOIN, (payload: JoinPayload) => {
       if (!isValidIdentity(payload)) return;
       currentUserId = payload.userId;
-
-      const session: PlayerSession = {
-        socketId: socket.id,
-        userId: payload.userId,
-        username: sanitize(payload.username),
-        connectedAt: Date.now(),
-        lastSeenAt: Date.now(),
-        disconnectTimer: null,
-      };
-
-      engine.onPlayerJoin(session);
+      engine.onPlayerJoin(buildSession(socket.id, payload));
     });
 
     // ── rejoin ───────────────────────────────────────────────────────────────
     socket.on(SOCKET_EVENTS.REJOIN, (payload: RejoinPayload) => {
       if (!isValidIdentity(payload)) return;
       currentUserId = payload.userId;
-
-      const session: PlayerSession = {
-        socketId: socket.id,
-        userId: payload.userId,
-        username: sanitize(payload.username),
-        connectedAt: Date.now(),
-        lastSeenAt: Date.now(),
-        disconnectTimer: null,
-      };
-
-      engine.onPlayerJoin(session);
+      engine.onPlayerJoin(buildSession(socket.id, payload));
     });
 
     // ── submit_answer ────────────────────────────────────────────────────────
@@ -133,6 +118,17 @@ export function registerSocketHandlers(
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
+
+function buildSession(socketId: string, payload: JoinPayload): PlayerSession {
+  return {
+    socketId,
+    userId: payload.userId,
+    username: sanitize(payload.username),
+    connectedAt: Date.now(),
+    lastSeenAt: Date.now(),
+    disconnectTimer: null,
+  };
+}
 
 function isValidIdentity(payload: unknown): payload is JoinPayload {
   if (typeof payload !== 'object' || payload === null) return false;

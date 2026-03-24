@@ -34,6 +34,7 @@ export interface GameState {
   phase: GamePhase;
   question: ClientQuestion | null;
   currentWinner: WinnerInfo | null;
+  timedOutAnswer: number | null; // set when a question expires with no winner
   connectedCount: number;
   nextQuestionIn: number | null;
 }
@@ -77,6 +78,10 @@ export interface QuestionAnsweredPayload {
   correctAnswer: number;
 }
 
+export interface QuestionTimeoutPayload {
+  correctAnswer: number;
+}
+
 export interface CountdownPayload {
   startsIn: number;
 }
@@ -101,6 +106,7 @@ export const SOCKET_EVENTS = {
   NEXT_QUESTION_COUNTDOWN: 'next_question_countdown',
   LEADERBOARD_UPDATE: 'leaderboard_update',
   SUBMISSION_ACK: 'submission_ack',
+  QUESTION_TIMEOUT: 'question_timeout',
   PLAYER_COUNT_UPDATE: 'player_count_update',
   ERROR: 'error',
 } as const;

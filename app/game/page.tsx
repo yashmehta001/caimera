@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useSocket } from '../../src/hooks/useSocket';
 import { useGameState } from '../../src/hooks/useGameState';
 import { useLeaderboard } from '../../src/hooks/useLeaderboard';
@@ -13,35 +13,39 @@ import { ConnectionStatus } from '../../src/components/ui/ConnectionStatus';
 import { UsernameModal } from '../../src/components/ui/UsernameModal';
 import {
   clearIdentity,
-  getStoredUserId,
+  getOrCreateUserId,
   getStoredUsername,
   saveIdentity,
 } from '../../src/lib/identity';
 import { SOCKET_EVENTS, SubmitAnswerPayload } from '../../src/types/shared';
 
-export default function GamePage() {
-  const [username, setUsername] = useState<string | null>(null);
-  const [showModal, setShowModal] = useState(false);
+// Read localStorage once at initialisation time (client only — guarded inside identity.ts)
+function readInitialUsername(): string | null {
+  if (typeof window === 'undefined') return null;
+  return getStoredUsername();
+}
 
-  // Load identity from localStorage on mount
-  useEffect(() => {
-    const stored = getStoredUsername();
-    if (stored) {
-      setUsername(stored);
-    } else {
-      setShowModal(true);
-    }
-  }, []);
+export default function GamePage() {
+  // Lazy initializers read localStorage once on mount, avoiding setState-in-effect
+  const [username, setUsername] = useState<string | null>(readInitialUsername);
+  const [showModal, setShowModal] = useState(() => readInitialUsername() === null);
+
+  // Stable userId ref — does not need to trigger re-renders
+  const currentUserIdRef = useRef<string | null>(
+    typeof window !== 'undefined' ? getOrCreateUserId() : null,
+  );
 
   const handleUsernameConfirm = (name: string) => {
-    const userId = getStoredUserId() ?? crypto.randomUUID();
+    const userId = currentUserIdRef.current ?? getOrCreateUserId();
     saveIdentity(userId, name);
+    currentUserIdRef.current = userId;
     setUsername(name);
     setShowModal(false);
   };
 
   const handleLeave = () => {
     clearIdentity();
+    currentUserIdRef.current = null;
     setUsername(null);
     setShowModal(true);
   };
@@ -62,10 +66,7 @@ export default function GamePage() {
     [socket, gameState.question],
   );
 
-  const isAnswerDisabled =
-    gameState.phase !== 'question_active';
-
-  const currentUserId = getStoredUserId();
+  const isAnswerDisabled = gameState.phase !== 'question_active';
 
   return (
     <div
@@ -126,8 +127,29 @@ export default function GamePage() {
             gameState.currentWinner && (
               <WinnerBanner
                 winner={gameState.currentWinner}
-                isCurrentUser={gameState.currentWinner.userId === currentUserId}
+                isCurrentUser={gameState.currentWinner.userId === currentUserIdRef.current}
               />
+          )}
+
+          {(gameState.phase === 'answered' || gameState.phase === 'next_question') &&
+            !gameState.currentWinner && gameState.timedOutAnswer !== null && (
+              <div
+                style={{
+                  background: '#f44336',
+                  color: '#fff',
+                  borderRadius: '12px',
+                  padding: '16px 24px',
+                  textAlign: 'center',
+                  margin: '16px 0',
+                }}
+              >
+                <p style={{ fontSize: '1.4rem', fontWeight: 700, margin: 0 }}>
+                  ⏰ Time&apos;s up!
+                </p>
+                <p style={{ margin: '6px 0 0', opacity: 0.9 }}>
+                  The answer was <strong>{gameState.timedOutAnswer}</strong>
+                </p>
+              </div>
           )}
 
           {gameState.phase === 'next_question' && gameState.nextQuestionIn !== null && (

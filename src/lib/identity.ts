@@ -26,6 +26,7 @@ export function clearIdentity(): void {
 }
 
 export function getOrCreateUserId(): string {
+  if (typeof window === 'undefined') return '';
   const existing = getStoredUserId();
   if (existing) return existing;
   const newId = crypto.randomUUID();

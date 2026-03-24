@@ -68,7 +68,7 @@ async function bootstrap(): Promise<void> {
   const engine = new GameEngine(questionGenerator, inMemoryLeaderboard, broadcast);
   const submissionHandler = new SubmissionHandler();
 
-  registerSocketHandlers(io, engine, submissionHandler);
+  registerSocketHandlers(io, engine, submissionHandler, inMemoryLeaderboard);
 
   // BullMQ worker for async DB writes
   createScoreWriteWorker(persistentLeaderboard);
