@@ -1,0 +1,47 @@
+{
+  "name": "caimera",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "ts-node -r reflect-metadata --project tsconfig.server.json server/index.ts",
+    "build": "next build && tsc --project tsconfig.server.json",
+    "start": "node dist/server/index.js",
+    "lint": "eslint",
+    "test": "jest",
+    "test:watch": "jest --watch",
+    "typeorm": "ts-node -r reflect-metadata --project tsconfig.server.json node_modules/.bin/typeorm"
+  },
+  "dependencies": {
+    "bullmq": "^5.71.0",
+    "express": "^5.2.1",
+    "ioredis": "^5.10.1",
+    "next": "16.2.1",
+    "pg": "^8.20.0",
+    "react": "19.2.4",
+    "react-dom": "19.2.4",
+    "reflect-metadata": "^0.2.2",
+    "socket.io": "^4.8.3",
+    "socket.io-client": "^4.8.3",
+    "typeorm": "^0.3.28",
+    "uuid": "^13.0.0"
+  },
+  "devDependencies": {
+    "@testing-library/jest-dom": "^6.9.1",
+    "@testing-library/react": "^16.3.2",
+    "@testing-library/user-event": "^14.6.1",
+    "@types/express": "^5.0.6",
+    "@types/jest": "^30.0.0",
+    "@types/node": "^20",
+    "@types/pg": "^8.20.0",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@types/uuid": "^10.0.0",
+    "eslint": "^9",
+    "eslint-config-next": "16.2.1",
+    "jest": "^30.3.0",
+    "jest-environment-jsdom": "^30.3.0",
+    "ts-jest": "^29.4.6",
+    "ts-node": "^10.9.2",
+    "typescript": "^5"
+  }
+}
