@@ -35,6 +35,7 @@ export function registerSocketHandlers(
   engine: GameEngine,
   submissionHandler: SubmissionHandler,
   leaderboard: ILeaderboardRepository,
+  persistentLeaderboard: ILeaderboardRepository,
 ): void {
   // Wire winner events → GameEngine
   gameEvents.onWinner((event) => {
@@ -45,6 +46,8 @@ export function registerSocketHandlers(
       userId: event.userId,
       username: event.username,
       questionId: event.questionId,
+      questionDisplay: event.questionDisplay,
+      correctAnswer: event.correctAnswer,
       solveTimeMs: event.solveTimeMs,
       isWinner: true,
     });
@@ -56,17 +59,37 @@ export function registerSocketHandlers(
           userId: player.userId,
           username: player.username,
           questionId: event.questionId,
+          questionDisplay: event.questionDisplay,
+          correctAnswer: event.correctAnswer,
           solveTimeMs: 0,
           isWinner: false,
         });
       }
     }
 
-    // Broadcast real leaderboard data from the in-memory store
+    // Broadcast updated session leaderboard to all
     void leaderboard.getSorted()
       .then((entries) => { io.emit(SOCKET_EVENTS.LEADERBOARD_UPDATE, entries); })
       .catch((err: unknown) => { console.error('[socketHandler] leaderboard.getSorted failed:', err); });
+
+    // Broadcast updated all-time leaderboard after a short delay so the BullMQ
+    // DB write has time to commit before we read it back
+    setTimeout(() => {
+      void persistentLeaderboard.getSorted()
+        .then((entries) => { io.emit(SOCKET_EVENTS.ALL_TIME_LEADERBOARD, entries); })
+        .catch((err: unknown) => { console.error('[socketHandler] all-time leaderboard failed:', err); });
+    }, 2000);
   });
+
+  // Helper: send current session + all-time leaderboard to one socket
+  function emitLeaderboardsTo(socketId: string): void {
+    void leaderboard.getSorted()
+      .then((entries) => { io.to(socketId).emit(SOCKET_EVENTS.LEADERBOARD_UPDATE, entries); })
+      .catch((err: unknown) => { console.error('[socketHandler] session leaderboard failed:', err); });
+    void persistentLeaderboard.getSorted()
+      .then((entries) => { io.to(socketId).emit(SOCKET_EVENTS.ALL_TIME_LEADERBOARD, entries); })
+      .catch((err: unknown) => { console.error('[socketHandler] all-time leaderboard failed:', err); });
+  }
 
   io.on('connection', (socket: Socket) => {
     let currentUserId: string | null = null;
@@ -76,6 +99,7 @@ export function registerSocketHandlers(
       if (!isValidIdentity(payload)) return;
       currentUserId = payload.userId;
       engine.onPlayerJoin(buildSession(socket.id, payload));
+      emitLeaderboardsTo(socket.id);
     });
 
     // ── rejoin ───────────────────────────────────────────────────────────────
@@ -83,6 +107,7 @@ export function registerSocketHandlers(
       if (!isValidIdentity(payload)) return;
       currentUserId = payload.userId;
       engine.onPlayerJoin(buildSession(socket.id, payload));
+      emitLeaderboardsTo(socket.id);
     });
 
     // ── submit_answer ────────────────────────────────────────────────────────
@@ -119,6 +144,7 @@ export function registerSocketHandlers(
     // ── request_state ────────────────────────────────────────────────────────
     socket.on(SOCKET_EVENTS.REQUEST_STATE, () => {
       engine.broadcastState(socket.id);
+      emitLeaderboardsTo(socket.id);
     });
 
     // ── disconnect ───────────────────────────────────────────────────────────

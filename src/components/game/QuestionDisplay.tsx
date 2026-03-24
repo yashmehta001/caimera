@@ -28,7 +28,7 @@ export function QuestionDisplay({ question }: Props) {
     return () => clearInterval(interval);
   }, [question.id, question.issuedAt]);
 
-  const urgencyColor = remaining > 10 ? '#4caf50' : remaining > 5 ? '#ff9800' : '#f44336';
+  const urgencyColor = remaining > 10 ? '#22c55e' : remaining > 5 ? '#f97316' : '#ef4444';
   const progress = (remaining / TIME_LIMIT_S) * 100;
 
   return (
@@ -63,7 +63,7 @@ export function QuestionDisplay({ question }: Props) {
         <div
           style={{
             height: '6px',
-            background: '#e0e0e0',
+            background: 'rgba(255,255,255,0.08)',
             borderRadius: '3px',
             overflow: 'hidden',
           }}

@@ -3,9 +3,9 @@
 import { ConnectionState } from '../../hooks/useSocket';
 
 const CONFIG: Record<ConnectionState, { color: string; label: string }> = {
-  connected:    { color: '#4caf50', label: 'Connected' },
-  connecting:   { color: '#ff9800', label: 'Reconnecting...' },
-  disconnected: { color: '#f44336', label: 'Disconnected' },
+  connected:    { color: '#22c55e', label: 'Connected' },
+  connecting:   { color: '#f97316', label: 'Reconnecting...' },
+  disconnected: { color: '#ef4444', label: 'Disconnected' },
 };
 
 interface Props {
@@ -18,14 +18,15 @@ export function ConnectionStatus({ state }: Props) {
     <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.85rem' }}>
       <span
         style={{
-          width: '10px',
-          height: '10px',
+          width: '8px',
+          height: '8px',
           borderRadius: '50%',
           background: color,
           display: 'inline-block',
+          boxShadow: `0 0 6px ${color}`,
         }}
       />
-      <span style={{ color: '#555' }}>{label}</span>
+      <span style={{ color: '#aaa' }}>{label}</span>
     </div>
   );
 }

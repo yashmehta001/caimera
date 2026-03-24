@@ -46,6 +46,8 @@ export interface ScoreWriteJob {
   userId: string;
   username: string;
   questionId: string;
+  questionDisplay: string;
+  correctAnswer: number;
   solveTimeMs: number;
   isWinner: boolean;
 }
@@ -56,6 +58,7 @@ export interface WinnerEvent {
   userId: string;
   username: string;
   questionId: string;
+  questionDisplay: string;
   correctAnswer: number;
   solveTimeMs: number;
 }

@@ -52,7 +52,7 @@ export default function GamePage() {
 
   const { socket, connectionState } = useSocket(username);
   const gameState = useGameState(socket);
-  const { leaderboard, isCurrentUser } = useLeaderboard(socket);
+  const { leaderboard, allTimeLeaderboard, isCurrentUser } = useLeaderboard(socket);
 
   const handleSubmit = useCallback(
     (answer: number) => {
@@ -90,7 +90,7 @@ export default function GamePage() {
       >
         <h1 style={{ margin: 0, fontSize: '1.5rem' }}>Math Quiz</h1>
         <div style={{ display: 'flex', gap: '16px', alignItems: 'center' }}>
-          <span style={{ fontSize: '0.9rem', color: '#555' }}>
+          <span style={{ fontSize: '0.9rem', color: '#888' }}>
             {gameState.connectedCount} player{gameState.connectedCount !== 1 ? 's' : ''} online
           </span>
           <ConnectionStatus state={connectionState} />
@@ -100,9 +100,10 @@ export default function GamePage() {
               fontSize: '0.85rem',
               padding: '4px 12px',
               cursor: 'pointer',
-              borderRadius: '4px',
-              border: '1px solid #ccc',
+              borderRadius: '6px',
+              border: '1px solid rgba(255,255,255,0.15)',
               background: 'transparent',
+              color: '#aaa',
             }}
           >
             Leave
@@ -114,7 +115,7 @@ export default function GamePage() {
         {/* Game area */}
         <div style={{ flex: 1 }}>
           {gameState.phase === 'waiting' && (
-            <p style={{ color: '#888', textAlign: 'center', marginTop: '60px' }}>
+            <p style={{ color: '#555', textAlign: 'center', marginTop: '60px', fontSize: '0.95rem' }}>
               Waiting for players...
             </p>
           )}
@@ -135,19 +136,19 @@ export default function GamePage() {
             !gameState.currentWinner && gameState.timedOutAnswer !== null && (
               <div
                 style={{
-                  background: '#f44336',
-                  color: '#fff',
-                  borderRadius: '12px',
+                  background: 'rgba(239,68,68,0.1)',
+                  border: '1px solid rgba(239,68,68,0.25)',
+                  borderRadius: '10px',
                   padding: '16px 24px',
                   textAlign: 'center',
                   margin: '16px 0',
                 }}
               >
-                <p style={{ fontSize: '1.4rem', fontWeight: 700, margin: 0 }}>
+                <p style={{ fontSize: '1.3rem', fontWeight: 700, margin: 0, color: '#ef4444' }}>
                   ⏰ Time&apos;s up!
                 </p>
-                <p style={{ margin: '6px 0 0', opacity: 0.9 }}>
-                  The answer was <strong>{gameState.timedOutAnswer}</strong>
+                <p style={{ margin: '6px 0 0', color: '#aaa', fontSize: '0.9rem' }}>
+                  The answer was <strong style={{ color: '#ededed' }}>{gameState.timedOutAnswer}</strong>
                 </p>
               </div>
           )}
@@ -173,12 +174,39 @@ export default function GamePage() {
           style={{
             width: '280px',
             flexShrink: 0,
-            background: '#f9f9f9',
-            borderRadius: '8px',
-            padding: '16px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '16px',
           }}
         >
-          <Leaderboard entries={leaderboard} isCurrentUser={isCurrentUser} />
+          <div
+            style={{
+              background: '#141414',
+              border: '1px solid rgba(255,255,255,0.07)',
+              borderRadius: '10px',
+              padding: '16px',
+            }}
+          >
+            <Leaderboard
+              entries={leaderboard}
+              isCurrentUser={isCurrentUser}
+              title="This Session"
+            />
+          </div>
+          <div
+            style={{
+              background: '#141414',
+              border: '1px solid rgba(255,255,255,0.07)',
+              borderRadius: '10px',
+              padding: '16px',
+            }}
+          >
+            <Leaderboard
+              entries={allTimeLeaderboard}
+              isCurrentUser={isCurrentUser}
+              title="All Time"
+            />
+          </div>
         </div>
       </div>
     </div>

@@ -38,12 +38,12 @@ export function createScoreWriteWorker(
   const worker = new Worker<ScoreWriteJob, void, string>(
     SCORE_WRITE_QUEUE,
     async (job) => {
-      const { userId, username, questionId, solveTimeMs, isWinner } = job.data;
+      const { userId, username, questionId, questionDisplay, correctAnswer, solveTimeMs, isWinner } = job.data;
 
       if (isWinner) {
         await persistentLeaderboard.recordWin(userId, username);
         const scoreRepo = AppDataSource.getRepository(ScoreEntity);
-        await scoreRepo.save({ userId, questionId, solveTimeMs });
+        await scoreRepo.save({ userId, questionId, question: questionDisplay, correctAnswer, solveTimeMs });
       } else {
         await persistentLeaderboard.recordAttempt(userId, username);
       }

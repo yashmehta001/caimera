@@ -71,6 +71,7 @@ export class SubmissionHandler {
       userId,
       username,
       questionId,
+      questionDisplay: currentQuestion.display,
       correctAnswer: currentQuestion.answer,
       solveTimeMs,
     };

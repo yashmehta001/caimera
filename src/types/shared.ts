@@ -105,6 +105,7 @@ export const SOCKET_EVENTS = {
   QUESTION_ANSWERED: 'question_answered',
   NEXT_QUESTION_COUNTDOWN: 'next_question_countdown',
   LEADERBOARD_UPDATE: 'leaderboard_update',
+  ALL_TIME_LEADERBOARD: 'all_time_leaderboard',
   SUBMISSION_ACK: 'submission_ack',
   QUESTION_TIMEOUT: 'question_timeout',
   PLAYER_COUNT_UPDATE: 'player_count_update',

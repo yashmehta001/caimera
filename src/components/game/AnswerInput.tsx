@@ -44,17 +44,32 @@ export function AnswerInput({ questionId, onSubmit, disabled }: Props) {
         onKeyDown={(e) => e.key === 'Enter' && handleSubmit()}
         disabled={isDisabled}
         placeholder="Your answer..."
-        style={{ fontSize: '1.2rem', padding: '8px 12px', width: '160px' }}
         aria-label="Answer"
+        style={{
+          fontSize: '1.2rem',
+          padding: '10px 14px',
+          width: '160px',
+          background: isDisabled ? '#0f0f0f' : '#141414',
+          color: isDisabled ? '#444' : '#ededed',
+          border: `1px solid ${isDisabled ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.15)'}`,
+          borderRadius: '8px',
+          outline: 'none',
+          cursor: isDisabled ? 'not-allowed' : 'text',
+        }}
       />
       <button
         onClick={handleSubmit}
         disabled={isDisabled}
         style={{
           fontSize: '1rem',
-          padding: '8px 20px',
+          padding: '10px 24px',
           cursor: isDisabled ? 'not-allowed' : 'pointer',
-          opacity: isDisabled ? 0.6 : 1,
+          background: isDisabled ? '#1a1a1a' : '#3b82f6',
+          color: isDisabled ? '#444' : '#fff',
+          border: 'none',
+          borderRadius: '8px',
+          fontWeight: 600,
+          transition: 'background 0.15s',
         }}
       >
         {submitted ? 'Submitted!' : 'Submit'}

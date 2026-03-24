@@ -12,19 +12,22 @@ export function LeaderboardRow({ entry, rank, isCurrentUser }: Props) {
   return (
     <tr
       style={{
-        background: isCurrentUser ? '#e3f2fd' : 'transparent',
-        fontWeight: isCurrentUser ? 600 : 400,
+        background: isCurrentUser ? 'rgba(59,130,246,0.12)' : 'transparent',
+        borderBottom: '1px solid rgba(255,255,255,0.05)',
       }}
     >
-      <td style={{ padding: '6px 8px', color: '#555' }}>{rank}</td>
-      <td style={{ padding: '6px 8px', color: '#111' }}>
-        {entry.username} {isCurrentUser && <span style={{ color: '#555', fontWeight: 400 }}>(you)</span>}
+      <td style={{ padding: '7px 6px', color: '#555', fontSize: '0.8rem' }}>{rank}</td>
+      <td style={{ padding: '7px 6px', color: '#ededed', fontWeight: isCurrentUser ? 600 : 400 }}>
+        {entry.username}
+        {isCurrentUser && (
+          <span style={{ color: '#3b82f6', fontSize: '0.75rem', marginLeft: '4px' }}>(you)</span>
+        )}
       </td>
-      <td style={{ padding: '6px 8px', textAlign: 'center', color: '#111' }}>{entry.wins}</td>
-      <td style={{ padding: '6px 8px', textAlign: 'center', color: '#e65100' }}>
-        {entry.streak > 0 ? `🔥 ${entry.streak}` : <span style={{ color: '#888' }}>–</span>}
+      <td style={{ padding: '7px 6px', textAlign: 'center', color: '#ededed' }}>{entry.wins}</td>
+      <td style={{ padding: '7px 6px', textAlign: 'center', color: '#fb923c' }}>
+        {entry.streak > 0 ? `🔥 ${entry.streak}` : <span style={{ color: '#444' }}>–</span>}
       </td>
-      <td style={{ padding: '6px 8px', textAlign: 'center', color: '#333' }}>
+      <td style={{ padding: '7px 6px', textAlign: 'center', color: '#aaa' }}>
         {(entry.winRate * 100).toFixed(0)}%
       </td>
     </tr>

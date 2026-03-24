@@ -11,14 +11,15 @@ export function CountdownTimer({ startsIn, totalMs = 5000 }: Props) {
 
   return (
     <div style={{ textAlign: 'center', margin: '16px 0' }}>
-      <p style={{ fontSize: '1rem', color: '#666', margin: '0 0 8px' }}>
-        Next question in <strong style={{ fontSize: '1.4rem', color: '#333' }}>{seconds}s</strong>
+      <p style={{ fontSize: '0.9rem', color: '#888', margin: '0 0 8px' }}>
+        Next question in{' '}
+        <strong style={{ fontSize: '1.3rem', color: '#ededed' }}>{seconds}s</strong>
       </p>
       <div
         style={{
-          height: '6px',
-          background: '#e0e0e0',
-          borderRadius: '3px',
+          height: '4px',
+          background: 'rgba(255,255,255,0.08)',
+          borderRadius: '2px',
           overflow: 'hidden',
           maxWidth: '320px',
           margin: '0 auto',
@@ -28,7 +29,7 @@ export function CountdownTimer({ startsIn, totalMs = 5000 }: Props) {
           style={{
             height: '100%',
             width: `${progress}%`,
-            background: '#2196f3',
+            background: '#3b82f6',
             transition: 'width 1s linear',
           }}
         />

@@ -18,6 +18,12 @@ export class ScoreEntity {
   @Column({ type: 'varchar', length: 36 })
   questionId!: string;
 
+  @Column({ type: 'varchar', length: 200 })
+  question!: string;
+
+  @Column({ type: 'int' })
+  correctAnswer!: number;
+
   @Column({ type: 'int' })
   solveTimeMs!: number;
 
