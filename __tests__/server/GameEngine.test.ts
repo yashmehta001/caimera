@@ -87,7 +87,7 @@ describe('GameEngine', () => {
       engine.onPlayerJoin({ socketId: 's-1', userId: 'u-1', username: 'Alice', connectedAt: Date.now(), lastSeenAt: Date.now(), disconnectTimer: null });
 
       const questionId = engine.getClientState().question!.id;
-      const winEvent: WinnerEvent = { userId: 'u-1', username: 'Alice', questionId, correctAnswer: 4, solveTimeMs: 500 };
+      const winEvent: WinnerEvent = { userId: 'u-1', username: 'Alice', questionId, questionDisplay: '2 + 2 = ?', correctAnswer: 4, solveTimeMs: 500 };
 
       engine.onWinner(winEvent);
       expect(engine.getClientState().phase).toBe('answered');
@@ -98,7 +98,7 @@ describe('GameEngine', () => {
       const engine = makeEngine();
       engine.onPlayerJoin({ socketId: 's-1', userId: 'u-1', username: 'Alice', connectedAt: Date.now(), lastSeenAt: Date.now(), disconnectTimer: null });
 
-      const winEvent: WinnerEvent = { userId: 'u-1', username: 'Alice', questionId: engine.getClientState().question!.id, correctAnswer: 4, solveTimeMs: 500 };
+      const winEvent: WinnerEvent = { userId: 'u-1', username: 'Alice', questionId: engine.getClientState().question!.id, questionDisplay: '2 + 2 = ?', correctAnswer: 4, solveTimeMs: 500 };
       engine.onWinner(winEvent);
 
       // 2s winner display + 5s countdown = 7s to reach next question_active
@@ -111,7 +111,7 @@ describe('GameEngine', () => {
       const engine = makeEngine();
       engine.onPlayerJoin({ socketId: 's-1', userId: 'u-1', username: 'Alice', connectedAt: Date.now(), lastSeenAt: Date.now(), disconnectTimer: null });
 
-      const winEvent: WinnerEvent = { userId: 'u-1', username: 'Alice', questionId: engine.getClientState().question!.id, correctAnswer: 4, solveTimeMs: 500 };
+      const winEvent: WinnerEvent = { userId: 'u-1', username: 'Alice', questionId: engine.getClientState().question!.id, questionDisplay: '2 + 2 = ?', correctAnswer: 4, solveTimeMs: 500 };
       engine.onWinner(winEvent);
 
       expect(mockLeaderboard.recordWin).toHaveBeenCalledWith('u-1', 'Alice');
@@ -159,7 +159,7 @@ describe('GameEngine', () => {
   describe('illegal phase transitions', () => {
     test('onWinner is a no-op when phase is not question_active', () => {
       const engine = makeEngine(); // phase = waiting
-      const winEvent: WinnerEvent = { userId: 'u-1', username: 'Alice', questionId: 'q-fake', correctAnswer: 4, solveTimeMs: 500 };
+      const winEvent: WinnerEvent = { userId: 'u-1', username: 'Alice', questionId: 'q-fake', questionDisplay: '2 + 2 = ?', correctAnswer: 4, solveTimeMs: 500 };
 
       expect(() => engine.onWinner(winEvent)).not.toThrow();
       expect(engine.getClientState().phase).toBe('waiting');
@@ -192,7 +192,7 @@ describe('GameEngine', () => {
       const engine = makeEngine();
       engine.onPlayerJoin({ socketId: 's-1', userId: 'u-1', username: 'Alice', connectedAt: Date.now(), lastSeenAt: Date.now(), disconnectTimer: null });
 
-      const winEvent: WinnerEvent = { userId: 'u-1', username: 'Alice', questionId: engine.getClientState().question!.id, correctAnswer: 4, solveTimeMs: 500 };
+      const winEvent: WinnerEvent = { userId: 'u-1', username: 'Alice', questionId: engine.getClientState().question!.id, questionDisplay: '2 + 2 = ?', correctAnswer: 4, solveTimeMs: 500 };
       engine.onWinner(winEvent);
 
       jest.advanceTimersByTime(30_000);

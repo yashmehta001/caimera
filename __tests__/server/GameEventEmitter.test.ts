@@ -5,6 +5,7 @@ const makeWinnerEvent = (overrides: Partial<WinnerEvent> = {}): WinnerEvent => (
   userId: 'u-1',
   username: 'Alice',
   questionId: 'q-1',
+  questionDisplay: '3 + 4 = ?',
   correctAnswer: 7,
   solveTimeMs: 420,
   ...overrides,
