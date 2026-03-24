@@ -35,9 +35,17 @@ async function bootstrap(): Promise<void> {
   const expressApp = express();
   expressApp.use(express.json());
 
-  // Health check
+  // Health check — verifies DB and Redis are reachable
   expressApp.get('/api/health', (_req, res) => {
-    res.json({ status: 'ok', uptime: process.uptime() });
+    const dbOk = AppDataSource.isInitialized;
+    const redisOk = redis.status === 'ready';
+    const ok = dbOk && redisOk;
+    res.status(ok ? 200 : 503).json({
+      status: ok ? 'ok' : 'degraded',
+      db: dbOk,
+      redis: redisOk,
+      uptime: process.uptime(),
+    });
   });
 
   // Delegate all other routes to Next.js
@@ -47,7 +55,10 @@ async function bootstrap(): Promise<void> {
   const httpServer = http.createServer(expressApp);
 
   const io = new SocketServer(httpServer, {
-    cors: { origin: '*', methods: ['GET', 'POST'] },
+    cors: {
+      origin: process.env.CORS_ORIGIN ?? '*',
+      methods: ['GET', 'POST'],
+    },
     transports: ['websocket', 'polling'],
   });
 
@@ -71,7 +82,22 @@ async function bootstrap(): Promise<void> {
   registerSocketHandlers(io, engine, submissionHandler, inMemoryLeaderboard, persistentLeaderboard);
 
   // BullMQ worker for async DB writes
-  createScoreWriteWorker(persistentLeaderboard);
+  const worker = createScoreWriteWorker(persistentLeaderboard);
+
+  // ── Graceful shutdown ──────────────────────────────────────────────────────
+  async function shutdown(signal: string): Promise<void> {
+    console.log(`[Server] ${signal} received — shutting down gracefully`);
+    await new Promise<void>((resolve) => httpServer.close(() => resolve()));
+    io.close();
+    await worker.close();
+    await redis.quit();
+    await AppDataSource.destroy();
+    console.log('[Server] Clean exit');
+    process.exit(0);
+  }
+
+  process.on('SIGTERM', () => void shutdown('SIGTERM'));
+  process.on('SIGINT',  () => void shutdown('SIGINT'));
 
   // ── Listen ─────────────────────────────────────────────────────────────────
   httpServer.listen(PORT, () => {

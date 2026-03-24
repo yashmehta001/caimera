@@ -8,11 +8,13 @@ services:
       DB_HOST: postgres
       DB_PORT: 5432
       DB_USER: caimera
-      DB_PASSWORD: ${DB_PASSWORD:-caimera}
+      DB_PASSWORD: ${DB_PASSWORD}
       DB_NAME: caimera
       REDIS_URL: redis://redis:6379
       NEXT_PUBLIC_SERVER_URL: ""   # empty = same origin (Nginx proxies everything)
-      NEXT_QUESTION_DELAY_MS: 5000
+      NEXT_QUESTION_DELAY_MS: ${NEXT_QUESTION_DELAY_MS:-5000}
+      QUESTION_TIME_LIMIT_MS: ${QUESTION_TIME_LIMIT_MS:-30000}
+      CORS_ORIGIN: ${CORS_ORIGIN:-*}
     depends_on:
       postgres:
         condition: service_healthy
@@ -34,7 +36,7 @@ services:
       POSTGRES_PASSWORD: ${DB_PASSWORD}
       POSTGRES_DB: caimera
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"   # loopback only — enables SSH tunnel, never public
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:

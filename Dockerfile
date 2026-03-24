@@ -32,6 +32,9 @@ COPY --from=builder /app/tsconfig.server.json ./
 # Copy package.json for scripts reference
 COPY --from=builder /app/package.json ./
 
+RUN addgroup -S nodejs && adduser -S nodejs -G nodejs
+USER nodejs
+
 EXPOSE 3000
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
