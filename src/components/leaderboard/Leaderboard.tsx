@@ -22,7 +22,7 @@ export function Leaderboard({ entries, isCurrentUser }: Props) {
       <h3 style={{ margin: '0 0 12px', fontSize: '1rem', fontWeight: 600 }}>Leaderboard</h3>
       <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.9rem' }}>
         <thead>
-          <tr style={{ borderBottom: '1px solid #e0e0e0', color: '#888', fontSize: '0.8rem' }}>
+          <tr style={{ borderBottom: '1px solid #e0e0e0', color: '#555', fontSize: '0.8rem' }}>
             <th style={{ padding: '4px 8px', textAlign: 'left' }}>#</th>
             <th style={{ padding: '4px 8px', textAlign: 'left' }}>Player</th>
             <th style={{ padding: '4px 8px' }}>Wins</th>

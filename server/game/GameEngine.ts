@@ -91,8 +91,13 @@ export class GameEngine implements IGameEngine {
       solveTimeMs: event.solveTimeMs,
     };
 
-    // Fire-and-forget leaderboard update
+    // Record win for the winner; reset streak for everyone else
     void this.leaderboard.recordWin(event.userId, event.username);
+    for (const [uid, session] of this.players) {
+      if (uid !== event.userId) {
+        void this.leaderboard.recordAttempt(uid, session.username);
+      }
+    }
 
     this.broadcast(SOCKET_EVENTS.QUESTION_ANSWERED, {
       winner: this.currentWinner,
@@ -202,10 +207,25 @@ export class GameEngine implements IGameEngine {
     if (this.state.phase !== 'question_active') return;
 
     this.timedOutAnswer = this.state.currentQuestion?.answer ?? null;
+
+    // Nobody answered — reset streak for all connected players
+    for (const [uid, session] of this.players) {
+      void this.leaderboard.recordAttempt(uid, session.username);
+    }
+
     this.transitionTo('answered');
     this.broadcast(SOCKET_EVENTS.QUESTION_TIMEOUT, { correctAnswer: this.timedOutAnswer });
 
+    // Broadcast updated leaderboard (streaks reset)
+    void this.leaderboard.getSorted().then((entries) => {
+      this.broadcast(SOCKET_EVENTS.LEADERBOARD_UPDATE, entries);
+    });
+
     this.answeredDisplayTimeout = setTimeout(() => this.scheduleNextQuestion(), ANSWERED_DISPLAY_MS);
+  }
+
+  getConnectedPlayers(): Array<{ userId: string; username: string }> {
+    return Array.from(this.players.values()).map(({ userId, username }) => ({ userId, username }));
   }
 
   private clearTimers(): void {

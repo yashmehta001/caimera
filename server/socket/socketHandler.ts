@@ -40,7 +40,7 @@ export function registerSocketHandlers(
   gameEvents.onWinner((event) => {
     engine.onWinner(event);
 
-    // Enqueue async DB write (fire-and-forget)
+    // Enqueue async DB write for the winner
     void scoreQueue.add(SCORE_JOB_NAME, {
       userId: event.userId,
       username: event.username,
@@ -48,6 +48,19 @@ export function registerSocketHandlers(
       solveTimeMs: event.solveTimeMs,
       isWinner: true,
     });
+
+    // Enqueue DB attempt records for non-winners (persists streak reset to DB)
+    for (const player of engine.getConnectedPlayers()) {
+      if (player.userId !== event.userId) {
+        void scoreQueue.add(SCORE_JOB_NAME, {
+          userId: player.userId,
+          username: player.username,
+          questionId: event.questionId,
+          solveTimeMs: 0,
+          isWinner: false,
+        });
+      }
+    }
 
     // Broadcast real leaderboard data from the in-memory store
     void leaderboard.getSorted()
