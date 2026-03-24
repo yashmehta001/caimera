@@ -35,31 +35,31 @@ describe('QuestionDisplay', () => {
     },
   );
 
-  test('shows 0s elapsed on initial render', () => {
+  test('shows 30s remaining on initial render', () => {
     render(<QuestionDisplay question={makeQuestion({ issuedAt: Date.now() })} />);
-    expect(screen.getByText(/0s elapsed/)).toBeInTheDocument();
+    expect(screen.getByText(/30s remaining/)).toBeInTheDocument();
   });
 
-  test('updates elapsed time after 3 seconds', () => {
+  test('counts down after 3 seconds', () => {
     render(<QuestionDisplay question={makeQuestion({ issuedAt: Date.now() })} />);
 
     act(() => { jest.advanceTimersByTime(3000); });
 
-    expect(screen.getByText(/3s elapsed/)).toBeInTheDocument();
+    expect(screen.getByText(/27s remaining/)).toBeInTheDocument();
   });
 
-  test('resets elapsed to 0 when a new question arrives', () => {
+  test('resets to 30s when a new question arrives', () => {
     const q1 = makeQuestion({ id: 'q-1', issuedAt: Date.now() });
     const { rerender } = render(<QuestionDisplay question={q1} />);
 
     act(() => { jest.advanceTimersByTime(4000); });
-    expect(screen.getByText(/4s elapsed/)).toBeInTheDocument();
+    expect(screen.getByText(/26s remaining/)).toBeInTheDocument();
 
     act(() => {
       const q2 = makeQuestion({ id: 'q-2', issuedAt: Date.now() });
       rerender(<QuestionDisplay question={q2} />);
     });
 
-    expect(screen.getByText(/0s elapsed/)).toBeInTheDocument();
+    expect(screen.getByText(/30s remaining/)).toBeInTheDocument();
   });
 });

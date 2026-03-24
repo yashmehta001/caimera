@@ -159,6 +159,7 @@ export default function GamePage() {
           {gameState.question && (
             <div style={{ display: 'flex', justifyContent: 'center', marginTop: '24px' }}>
               <AnswerInput
+                key={gameState.question.id}
                 questionId={gameState.question.id}
                 onSubmit={handleSubmit}
                 disabled={isAnswerDisabled}

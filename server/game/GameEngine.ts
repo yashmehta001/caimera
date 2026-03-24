@@ -171,17 +171,19 @@ export class GameEngine implements IGameEngine {
       if (remaining <= 0) {
         clearInterval(interval);
         this.state.countdownInterval = null;
+        // Start next question from within the interval to guarantee COUNTDOWN(0)
+        // is always emitted before STATE_SYNC(question_active) in the same tick.
+        // Using a separate setTimeout at the same delay caused a race condition
+        // where the setTimeout could fire first and emit STATE_SYNC before COUNTDOWN(0).
+        if (this.players.size > 0) {
+          this.startNextQuestion();
+        } else {
+          this.transitionTo('waiting');
+        }
       }
     }, 1000);
     this.state.countdownInterval = interval;
-
-    this.state.nextQuestionTimeout = setTimeout(() => {
-      if (this.players.size > 0) {
-        this.startNextQuestion();
-      } else {
-        this.transitionTo('waiting');
-      }
-    }, NEXT_QUESTION_DELAY_MS);
+    // No separate nextQuestionTimeout — avoids the t+NEXT_QUESTION_DELAY_MS race
   }
 
   private transitionTo(phase: GamePhase): void {

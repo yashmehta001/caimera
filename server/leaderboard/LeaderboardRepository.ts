@@ -12,35 +12,29 @@ export class LeaderboardRepository implements ILeaderboardRepository {
   constructor(private readonly dataSource: DataSource) {}
 
   async recordWin(userId: string, username: string): Promise<void> {
-    const repo = this.dataSource.getRepository(UserEntity);
-    await repo.upsert(
-      {
-        userId,
-        username,
-        wins: () => '"wins" + 1',
-        streak: () => '"streak" + 1',
-        totalAttempts: () => '"totalAttempts" + 1',
-      },
-      {
-        conflictPaths: ['userId'],
-        skipUpdateIfNoValuesChanged: false,
-      },
+    await this.dataSource.query(
+      `INSERT INTO "users" ("userId", "username", "wins", "streak", "totalAttempts", "createdAt", "updatedAt")
+       VALUES ($1, $2, 1, 1, 1, now(), now())
+       ON CONFLICT ("userId") DO UPDATE SET
+         "username"      = EXCLUDED."username",
+         "wins"          = "users"."wins" + 1,
+         "streak"        = "users"."streak" + 1,
+         "totalAttempts" = "users"."totalAttempts" + 1,
+         "updatedAt"     = now()`,
+      [userId, username],
     );
   }
 
   async recordAttempt(userId: string, username: string): Promise<void> {
-    const repo = this.dataSource.getRepository(UserEntity);
-    await repo.upsert(
-      {
-        userId,
-        username,
-        streak: 0,
-        totalAttempts: () => '"totalAttempts" + 1',
-      },
-      {
-        conflictPaths: ['userId'],
-        skipUpdateIfNoValuesChanged: false,
-      },
+    await this.dataSource.query(
+      `INSERT INTO "users" ("userId", "username", "wins", "streak", "totalAttempts", "createdAt", "updatedAt")
+       VALUES ($1, $2, 0, 0, 1, now(), now())
+       ON CONFLICT ("userId") DO UPDATE SET
+         "username"      = EXCLUDED."username",
+         "streak"        = 0,
+         "totalAttempts" = "users"."totalAttempts" + 1,
+         "updatedAt"     = now()`,
+      [userId, username],
     );
   }
 

@@ -9,20 +9,27 @@ const DIFFICULTY_COLORS: Record<Difficulty, string> = {
   hard: '#f44336',
 };
 
+const TIME_LIMIT_S = 30;
+
 interface Props {
   question: ClientQuestion;
 }
 
 export function QuestionDisplay({ question }: Props) {
-  const [elapsed, setElapsed] = useState(0);
+  const [remaining, setRemaining] = useState(TIME_LIMIT_S);
 
   useEffect(() => {
-    setElapsed(0);
-    const interval = setInterval(() => {
-      setElapsed(Math.floor((Date.now() - question.issuedAt) / 1000));
-    }, 1000);
+    const tick = () => {
+      const elapsed = Math.floor((Date.now() - question.issuedAt) / 1000);
+      setRemaining(Math.max(0, TIME_LIMIT_S - elapsed));
+    };
+    tick();
+    const interval = setInterval(tick, 1000);
     return () => clearInterval(interval);
   }, [question.id, question.issuedAt]);
+
+  const urgencyColor = remaining > 10 ? '#4caf50' : remaining > 5 ? '#ff9800' : '#f44336';
+  const progress = (remaining / TIME_LIMIT_S) * 100;
 
   return (
     <div style={{ textAlign: 'center', margin: '24px 0' }}>
@@ -50,8 +57,29 @@ export function QuestionDisplay({ question }: Props) {
       >
         {question.display}
       </p>
-      <p style={{ color: '#888', fontSize: '0.9rem' }}>
-        {elapsed}s elapsed
+
+      {/* Countdown bar */}
+      <div style={{ maxWidth: '320px', margin: '0 auto 4px' }}>
+        <div
+          style={{
+            height: '6px',
+            background: '#e0e0e0',
+            borderRadius: '3px',
+            overflow: 'hidden',
+          }}
+        >
+          <div
+            style={{
+              height: '100%',
+              width: `${progress}%`,
+              background: urgencyColor,
+              transition: 'width 1s linear, background 0.5s ease',
+            }}
+          />
+        </div>
+      </div>
+      <p style={{ color: urgencyColor, fontSize: '0.9rem', fontWeight: 600, margin: 0 }}>
+        {remaining}s remaining
       </p>
     </div>
   );

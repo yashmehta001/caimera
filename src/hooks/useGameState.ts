@@ -54,11 +54,12 @@ export function useGameState(socket: Socket): GameState {
       }));
 
     const onCountdown = (payload: CountdownPayload) =>
-      setState((prev) => ({
-        ...prev,
-        phase: 'next_question',
-        nextQuestionIn: payload.startsIn,
-      }));
+      setState((prev) => {
+        // Guard: if a new question has already arrived (phase = question_active),
+        // ignore stale countdown ticks that arrive out of order.
+        if (prev.phase === 'question_active') return prev;
+        return { ...prev, phase: 'next_question', nextQuestionIn: payload.startsIn };
+      });
 
     const onPlayerCount = (payload: PlayerCountPayload) =>
       setState((prev) => ({ ...prev, connectedCount: payload.count }));
