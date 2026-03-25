@@ -29,7 +29,21 @@ export function getOrCreateUserId(): string {
   if (typeof window === 'undefined') return '';
   const existing = getStoredUserId();
   if (existing) return existing;
-  const newId = crypto.randomUUID();
+  const newId = generateUUID();
   localStorage.setItem(USER_ID_KEY, newId);
   return newId;
+}
+
+function generateUUID(): string {
+  // crypto.randomUUID is only available in secure contexts (HTTPS / localhost).
+  // crypto.getRandomValues works everywhere, including plain HTTP on a public IP.
+  if (typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40; // version 4
+  bytes[8] = (bytes[8] & 0x3f) | 0x80; // variant bits
+  return [...bytes]
+    .map((b, i) => ([4, 6, 8, 10].includes(i) ? '-' : '') + b.toString(16).padStart(2, '0'))
+    .join('');
 }
