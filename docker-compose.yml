@@ -12,8 +12,8 @@ services:
       DB_NAME: caimera
       REDIS_URL: redis://redis:6379
       NEXT_PUBLIC_SERVER_URL: ""   # empty = same origin (Nginx proxies everything)
-      NEXT_QUESTION_DELAY_MS: ${NEXT_QUESTION_DELAY_MS:-5000}
-      QUESTION_TIME_LIMIT_MS: ${QUESTION_TIME_LIMIT_MS:-30000}
+      NEXT_QUESTION_DELAY_MS: ${NEXT_QUESTION_DELAY_MS}
+      QUESTION_TIME_LIMIT_MS: ${QUESTION_TIME_LIMIT_MS}
       CORS_ORIGIN: ${CORS_ORIGIN:-*}
     depends_on:
       postgres:
